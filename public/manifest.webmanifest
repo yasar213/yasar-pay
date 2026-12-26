@@ -1,0 +1,15 @@
+{
+  "name": "Yasar Pay • Pearl Edition",
+  "short_name": "Yasar Pay",
+  "description": "Your private money tracker",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#5426ad",
+  "background_color": "#f6f0ff",
+  "icons": [
+    {"src":"/icon-180.png","sizes":"180x180","type":"image/png","purpose":"any"},
+    {"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const source=html.split('// SALARY_CYCLE_START')[1].split('// SALARY_CYCLE_END')[0];
+const scope={};vm.createContext(scope);vm.runInContext(source,scope);
+const cycle=date=>JSON.parse(JSON.stringify(scope.salaryCycleFor(date)));
+test('payday starts the new cycle and next payday is excluded',()=>{assert.deepEqual(cycle('2026-10-30'),{from:'2026-10-30',to:'2026-11-29'});assert.deepEqual(cycle('2026-11-29'),{from:'2026-10-30',to:'2026-11-29'});assert.deepEqual(cycle('2026-11-30'),{from:'2026-11-30',to:'2026-12-30'});});
+test('the day before salary belongs to the previous cycle',()=>{assert.deepEqual(cycle('2026-10-29'),{from:'2026-09-30',to:'2026-10-29'});assert.deepEqual(cycle('2026-11-01'),{from:'2026-10-30',to:'2026-11-29'});});
+test('Saturday and Sunday month ends fall back to Friday',()=>{assert.equal(scope.lastWeekday(2026,9),'2026-10-30');assert.equal(scope.lastWeekday(2026,4),'2026-05-29');assert.equal(scope.lastWeekday(2026,10),'2026-11-30');});
+test('cycle navigation moves once per payday and crosses years',()=>{assert.equal(scope.shiftedSalaryStart('2026-10-30',1),'2026-11-30');assert.equal(scope.shiftedSalaryStart('2026-10-30',-1),'2026-09-30');assert.equal(scope.shiftedSalaryStart('2026-12-31',1),'2027-01-29');assert.equal(scope.shiftedSalaryStart('2026-01-15',-1),'2025-11-28');});
+test('leap-year payday and year-boundary cycles remain valid',()=>{assert.equal(scope.lastWeekday(2024,1),'2024-02-29');assert.equal(scope.lastWeekday(2025,1),'2025-02-28');assert.deepEqual(cycle('2027-01-01'),{from:'2026-12-31',to:'2027-01-28'});assert.throws(()=>scope.salaryCycleFor('2026-02-30'));});
+test('every day belongs to one contiguous cycle through 2026 and 2027',()=>{for(let d=new Date('2026-01-01T00:00:00Z');d<=new Date('2027-12-31T00:00:00Z');d.setUTCDate(d.getUTCDate()+1)){const date=d.toISOString().slice(0,10),c=cycle(date);assert.ok(c.from<=date&&date<=c.to);const next=new Date(c.to+'T00:00:00Z');next.setUTCDate(next.getUTCDate()+1);const n=next.toISOString().slice(0,10);assert.equal(cycle(n).from,n);}});

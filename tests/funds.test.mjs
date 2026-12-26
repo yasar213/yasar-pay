@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {fundTransition} from '../src/worker.mjs';
+const goal={kind:'goal',name:'Trip',target:50000,saved:1000,deadline:'2027-10-01',monthly:1000};
+const emi={kind:'emi',name:'Phone',monthly:2500,months:12,paid:2,firstDue:'2026-01-31'};
+test('savings self-transfer preserves available plus saved total',()=>{const r=fundTransition(10000,'allocate',2500,goal);assert.equal(r.balance,7500);assert.equal(r.target.saved,3500);assert.equal(r.balance+r.target.saved,11000);});
+test('returning savings to balance preserves tracked total',()=>{const r=fundTransition(500,'release',1000,goal);assert.equal(r.balance,1500);assert.equal(r.target.saved,0);assert.equal(r.balance+r.target.saved,1500);});
+test('EMI allocation deducts exactly one instalment and increments paid count',()=>{const r=fundTransition(10000,'allocate',2500,emi);assert.equal(r.balance,7500);assert.equal(r.target.paid,3);assert.throws(()=>fundTransition(10000,'allocate',1000,emi));assert.throws(()=>fundTransition(10000,'allocate',2500,{...emi,paid:12}));});
+test('insufficient funds, negative values and oversized releases are rejected',()=>{assert.throws(()=>fundTransition(50,'allocate',100,goal));assert.throws(()=>fundTransition(50,'remove',100));assert.throws(()=>fundTransition(50,'topup',-100));assert.throws(()=>fundTransition(50,'release',2000,goal));assert.throws(()=>fundTransition(5000,'allocate',100,{...goal,archived:true}));});
+test('available balance arithmetic keeps paise precise',()=>{assert.equal(fundTransition(0.3,'remove',0.1).balance,0.2);assert.equal(fundTransition(0.1,'topup',0.2).balance,0.3);});
